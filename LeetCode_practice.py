@@ -126,3 +126,16 @@ class Solution:
             rows[row] += i #add the character to the row before checking direciton and updating it
             row += direction #cycle through the rows to add the characters
         return "".join(rows) #joins all the rows into one string
+
+class Solution:
+    def reverse(self, x: int) -> int:
+        flag = False
+        if x < 0:
+            x = -x
+            flag = True
+        x = str(x)
+        x = x[::-1]
+        x = int(x)
+        if flag:
+            return -x
+        return x
