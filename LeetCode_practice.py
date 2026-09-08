@@ -110,3 +110,19 @@ class Solution:
                     print(s[i], end='')
                     for l in range(numRows-2):
                         print(" ", end = "")
+class Solution:
+    def convert(self, s: str, numRows: int) -> str:
+        if numRows == 1:
+            return s
+        rows = [""]*numRows #create a set of rows that are empty
+
+        row = 0 #current row
+        direction = 1
+        for i in s:
+            if row == 0:
+                direction = 1
+            elif row == numRows-1:
+                direction = -1
+            rows[row] += i #add the character to the row before checking direciton and updating it
+            row += direction #cycle through the rows to add the characters
+        return "".join(rows) #joins all the rows into one string
