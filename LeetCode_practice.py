@@ -139,3 +139,37 @@ class Solution:
         if flag:
             return -x
         return x
+
+class Solution:
+    def isPalindrome(self, x: int) -> bool:
+        return str(x)==str(x)[::-1]
+
+class Solution:
+    def myAtoi(self, s: str) -> int:
+        index = 0
+        foundFirst = False
+        while not foundFirst and index < len(s):
+            foundFirst = s[index] in "0123456789"
+            if s[index] in "abcdefghijklmnopqrstuvwxyz": 
+                index +=1
+                break
+            index += 1
+        negative = s[index-2] == '-'
+        index -=1
+        out = '0'
+        while index < len(s) and s[index] in "0123456789":
+            out += s[index]
+            index += 1
+        if negative:
+            return -int(out)
+        else:
+            return int(out)
+
+class Solution:
+    def isMatch(self, s: str, p: str) -> bool:
+        if s == p: return True #simple case
+        if len(s) > 1 and len(p) == 1: return False
+        for i in s:
+            if p[0] != i and p[0] != '.':
+                return False
+        return True
