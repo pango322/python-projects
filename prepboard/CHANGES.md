@@ -185,3 +185,220 @@ Undo point: `versions/2026-12-01-database/`, the full version just before this c
 - Games imported before the `opponent` field existed have no name. Re-import to get names; the database makes that quick.
 
 **Docs:** README (engine paragraph) and CLAUDE.md (vendor line) were updated.
+
+## 2026-12-01 — Brown board toggle and Aura button (effect only)
+
+Undo point: `versions/2026-12-01-multithread-arrow-opponent/` (just before this change). Saved after: `versions/2026-12-01-brown-board-aura/`.
+
+**Brown board:**
+- `dist/index.html`, header: added `<button id="theme">Brown board</button>` before Guide.
+- `dist/app.js`: added `$('theme').onclick=…` after the Guide handler. It toggles `body.brown` and swaps the label between "Brown board" and "Green board".
+- `dist/style.css`: appended the `.brown …` rules:
+  - squares `#f0d9b5` / `#b58863`, plus their hover and last-move colors
+  - coordinates
+  - the setup palette
+- The square pattern is unchanged (a1 dark). Green stays the default whenever the app is opened.
+
+**Aura button (hover effect only; clicking toggles `.on` / `aria-pressed` and does nothing else yet):**
+- `dist/index.html`:
+  - `<button id="aura" …>` centered in the header.
+  - `<script type="module" src="aura.js">` after app.js.
+- New file `dist/aura.js`:
+  - The tuning values are in `CFG` at the top.
+  - While hovered: the screen dims (`#auraShade`), a pulsing noisy corona appears, and flares are generated procedurally. Flares are curved plasma strands, either loops that return to the surface or outward eruptions; they wobble with noise and throw off sparks.
+  - Each flare casts a radial light. It's drawn on `#auraCanvas` with `mix-blend-mode:screen`, so it brightens the page beneath.
+  - After the mouse leaves, it fades out and the animation loop stops completely.
+- `dist/style.css`: appended `header{position:relative}`, `#aura`, `#aura.on`, `#auraShade` and `#auraCanvas`.
+- To undo the aura: delete `dist/aura.js`, the `#aura` button and script tag, and the four CSS rules.
+
+## 2026-12-01 — Aura redesigned: GPU star with a modern core
+
+Undo point: `versions/2026-12-01-brown-board-aura/` (the first, 2D-canvas aura). Saved after: `versions/2026-12-01-aura-gpu-star/`.
+
+- `dist/aura.js` was rewritten.
+  - The star is now drawn on the GPU by a WebGL fragment shader:
+    - churning surface plasma (domain-warped noise) with limb darkening
+    - a corona with soft streamers
+    - up to 8 prominences: thick plasma arches rooted on the surface, with noisy filament texture, a halo, and light cast on the page
+  - JavaScript only updates the hover level and a few numbers per prominence each frame.
+  - The star animates all the time.
+  - On hover:
+    - the star grows 15% over about 0.7 s, and the screen dims
+    - only then do prominences start: slowly (0.6 per second), long-lived (4–7 s), and close to the surface
+  - After the mouse leaves, prominences finish 2.5× faster.
+  - The tuning values are in `CFG` at the top of the file.
+  - Without WebGL, the button shows a static CSS star (`.nogl`).
+- `dist/style.css`: replaced the `#aura`, `#aura.on` and `#auraCanvas` rules with:
+  - an 84 px hover/click area (`margin:0` overrides the header's button margin)
+  - a 50 px modern glass core (`#aura::before`) with a ✦ icon (`#aura::after`) and a green ring when toggled on
+  - the `.nogl` fallback
+  - a 320 px canvas centered on the button with `mix-blend-mode:screen`
+- `#auraShade` (the dimming) is unchanged.
+
+## 2026-12-01 — Quiet server, Aura rebuilt as an isolated element with simulated flares
+
+Undo point: `versions/2026-12-01-aura-gpu-star/`. Saved after: `versions/2026-12-01-aura-simulated-flares/`.
+
+- `serve.py`: added `log_message` that does nothing, so the terminal no longer prints a line per request. Only "Prepboard at http://localhost:PORT (Ctrl+C to stop)" remains.
+- **The Aura element moved into its own folder, `dist/aura/`:**
+  - `aura.css`: the button and canvas layout. It moved out of `style.css`, so these rules were removed from there: `header{position:relative}`, `#aura{…}`, `#aura::before`, `#aura::after`, `#aura.on::before`, `#aura.nogl`, `#auraShade`, `#auraCanvas`.
+  - `aura.js`: the button and the star shader.
+    - The black core is gone: the whole button is the star.
+    - Hover grows the star 12% and dims the screen.
+    - Click toggles the flares; the flares themselves are the "on" signal.
+    - The surface now slowly rotates, flows faster, and brightens where flares touch it (footpoints).
+  - `flares.js`: the procedural flare simulation, now real moving plasma instead of fixed shader arches.
+    - Loops: plasma streams up both legs, then flows over the top or rains back, with gravity along the arch.
+    - Eruptions: an arch rises, breaks away, accelerates outward and sprays plasma.
+    - Jets: sprays that fall back under the star's gravity.
+    - Drawing: thousands of particles drawn by the GPU as additive glowing points with trails. Tuning is in `FLARE_CFG`.
+  - `gl.js`: a shared shader-compile helper.
+  - `dist/index.html`: loads `aura/aura.css` and `aura/aura.js` instead of `aura.js`. `dist/aura.js` was deleted.
+- CLAUDE.md: describes the `aura/` folder.
+
+## 2026-12-01 — Aura flares as shooting plasma strands; star sits lower
+
+Undo point: `versions/2026-12-01-aura-simulated-flares/`. Saved after: `versions/2026-12-01-aura-plasma-strands/`.
+
+- `dist/aura/flares.js` was rewritten. Flares are now continuous strands instead of loose particles:
+  - Each strand's tip is launched from the surface and moves under the star's gravity plus a magnetic-style bending force that drifts over time.
+  - The strand is the trail the tip leaves, so its shape comes from the physics. The kinds are mixed by `FLARE_CFG.mix`:
+    - loops: arc over, then are guided down to a second footpoint
+    - hooks and spirals: strong bending
+    - surges: up and back down
+    - eruptions: faster than escape speed; they stretch away and break off
+  - Landed strands linger with plasma flowing along them, slowly lift, then fade.
+  - Strands come in bundles of 1–3 neighbouring threads. Each is drawn as 3 braided filaments: glowing ribbons with a white-hot core, flowing brightness texture and a soft glow that lights the page.
+  - Physics runs in star radii with fixed sub-steps (1/240 s).
+  - Launch speeds are capped so loops top out near 2 star radii. Strand width tapers at the surface and the tip.
+- `dist/aura/aura.js`:
+  - The star sits `STAR.drop` (14 px) below the header's centre and sinks `STAR.hoverDrop` (12 px) more on hover. The canvas moves with it.
+  - `flares.update(dt, on)` no longer takes R.
+  - The footpoint brightening is softer and limited to the rim (`footGlow` 1.2 → 0.6, rim band 0.82–1 R), which removed the white wedges.
+
+## 2026-12-01 — Fire-hose flares that form growing rings; 3D rotating sun
+
+Undo point: `versions/2026-12-01-aura-plasma-strands/`. Saved after: `versions/2026-12-01-aura-firehose-3d/`.
+
+- `dist/aura/flares.js` was rewritten around the fire-hose model:
+  - A nozzle on the surface fires plasma parcels (`rate` 70/s) for `hoseTime` (1.8–3.2 s).
+  - The launch speed ramps from `startSpeed` (60%) of the peak up to the peak, then cuts off.
+  - Each parcel flies on its own under gravity plus magnetic bending.
+  - The strand is drawn through the flying parcels in firing order. Early parcels fall while later, faster ones rise, so the strand forms a ring anchored at the nozzle that grows outward. After the cutoff it detaches and collapses unevenly.
+  - Landing parcels make the surface glow (merged into patches, fading over `landGlow`). The firing nozzle glows too.
+  - Kinds:
+    - `ring`: tilted 0.6–0.75 rad, with bending that curves back over the launch direction. It grows from ~0.2 to ~1 star radius and lands 0.4–0.9 rad away.
+    - `surge`: nearly straight up and down.
+    - `erupt`: above escape speed; it stretches away and breaks off.
+  - The ring numbers were checked with a separate numerical simulation before tuning.
+  - Drawing: each strand is resampled at even 1.5 px spacing and smoothed (fixes starburst spikes where slow parcels bunch up). Ribbon width is capped by how tightly the strand bends.
+- `dist/aura/aura.js`:
+  - The surface is now a 3D sphere: each pixel maps to a point on the sphere, which spins about a slightly tilted axis, and 3D noise (`n3`/`fbm3`) textures it. Features travel across the face and foreshorten at the limb.
+  - The landing glow is unchanged.
+- CLAUDE.md: the `flares.js` description was updated.
+
+## 2026-12-01 — Flares wind down instead of cutting off at full speed
+
+Undo point (the version with the growing rings): `versions/2026-12-01-aura-firehose-3d/`. Saved after: `versions/2026-12-01-aura-hose-winddown/`.
+
+- `dist/aura/flares.js`, `fire()`:
+  - The hose builds to its peak at `peakAt` (70% of its firing time).
+  - It then winds down: launch speed drops to `endSpeed` (30% of peak) with the shape set by `windDown`, and the firing rate drops to `endRate` (30%), before it stops.
+  - The last material is slow and arcs low near the nozzle instead of leaving at full speed.
+  - `hoseTime` went from 1.8–3.2 s to 2.4–4.0 s, so the build-up phase lasts about as long as before.
+  - New `FLARE_CFG` entries: `peakAt`, `endSpeed`, `windDown`, `endRate`.
+  - Checked with a numerical simulation: the ring still grows to about 1 star radius.
+- `ribbon()`:
+  - Strand ends taper to 5% width instead of 25%, to soften flat ends.
+  - Pieces that would join across a hairpin fold are skipped.
+  - Both only partly removed the artifacts: faint streaks can still show at hairpin tips, and some straight strands still end flat.
+
+## 2026-12-01 — Gentler, more varied ring growth and fade
+
+Undo point: `versions/2026-12-01-aura-hose-winddown/`. Saved after: `versions/2026-12-01-aura-varied-flow/`.
+
+- `dist/aura/flares.js`, kept deliberately small:
+  - Per-flare variety: each flare picks its own `ramp` (0.85–1.25), `peakAt` (0.58–0.7), `endSpeed` (0.32–0.42) and `windDown` (0.9–1.3) from ranges in `FLARE_CFG`, where these used to be fixed values. That gives a longer, gentler wind-down on average than before (peakAt 0.7, endSpeed 0.3, windDown 1.3), so rings shrink more slowly.
+  - Flow randomness while firing:
+    - `pulse`: the launch speed surges by ±6%, following a smooth irregular wave with a per-flare frequency of 0.6–1.4 Hz.
+    - `ratePulse`: the firing rate varies by ±15%.
+    - `scatter`: each parcel's speed differs by ±3%.
+
+## 2026-12-01 — Always-on flares; the sun switches to a new solar board theme
+
+Undo point: `versions/2026-12-01-aura-varied-flow/`. Saved after: `versions/2026-12-01-solar-board/`.
+
+- `dist/aura/flares.js`: removed the per-parcel `scatter` (±3% speed per parcel). Neighbouring parcels ended up on different paths, so the line through them zigzagged and the ribbon spiked into starbursts. The smooth per-flare variety and the `pulse` / `ratePulse` remain.
+- `dist/aura/aura.js`:
+  - Flares are always on: `flares.update(dt, true)`, and the corona is at its active level.
+  - Clicking the sun toggles `body.solar` (and `aria-pressed`). It no longer toggles flares.
+  - Hover still grows, sinks and dims.
+- `dist/style.css`: the new solar board theme is appended.
+  - Squares: neon orange `#ffa64d` and ember `#9a3a12`, plus hover, last-move, coordinate and setup-palette colors.
+  - Lava-lamp border: `#board` gets a 5 px transparent border filled by two conic gradients that rotate at different speeds and in opposite directions (`@property --lava/--lava2`, 7 s and 11 s), plus a pulsing orange glow (`lavaglow`, 3.5 s).
+  - In solar mode, `#board` uses `box-sizing:border-box` so it stays square.
+- The Brown board button stays at the top right. Solar rules come later in the stylesheet, so the solar theme wins while it's on.
+- CLAUDE.md: the `aura/` description now mentions the click behaviour.
+
+## 2026-12-01 — Strands stop reconnecting; flare heights; full neon orange site theme
+
+Undo point: `versions/2026-12-01-solar-board/`. Saved after: `versions/2026-12-01-neon-theme/`.
+
+**`dist/aura/flares.js`:**
+- **Bug fix (strands reconnecting):** `update()` used to delete landed parcels from the middle of a strand once a neighbour landed too, and the pieces on either side then snapped back together. That filter is gone: landed parcels stay as gaps until the whole flare is finished. A strand that splits stays split; the motion is unchanged.
+- Peak launch speeds lowered slightly at the top, with minimums unchanged:
+  - `ring` [0.72, 0.76] → [0.72, 0.745]
+  - `surge` [0.6, 0.72] → [0.6, 0.69]
+- `mix`: `{ ring: 0.65, surge: 0.15, erupt: 0.2 }` → `{ ring: 0.8, surge: 0.17, erupt: 0.03 }`. At 0.55 flares/s, that's about one very long eruption a minute.
+
+**`dist/style.css`, solar theme (on while the sun is toggled):**
+- `.solar` redefines the theme variables:
+  - background `#120601`, panels `#1d0a02`, lines `#5c2208`
+  - muted text `#ffb27a`, accent `--green` → hot orange `#ff6a00`, text `#fff3e8`
+  - `--control` / `--control-hover` set the button and input background
+- The base `button,input,select` and `button:hover` rules now read `var(--control,#2a3029)` and `var(--control-hover,#3a4435)`. The defaults are identical, so the green theme is unchanged.
+- Overrides for: `.primary` (orange with glow), labels, segmented control, avatars, eval bar, active history move, engine score badges (orange with glow), explorer row hover, the preview popup, and panels (orange edge glow). Neon text glow on the eyebrow, move names, brand, h1 and slider value.
+- Board squares are vibrant hot orange: `#ffa22e` / `#ff5f00`, with hover, last-move, coordinate and palette variants.
+- The lava border is unchanged.
+
+## 2026-12-01 — Solar theme: pastel coral instead of hot neon orange
+
+Undo point: `versions/2026-12-01-neon-theme/` (the hot orange version). Saved after: `versions/2026-12-01-pastel-coral-theme/`.
+
+- `dist/style.css`: all `.solar …` rules and `@keyframes lavaglow` were rewritten around a pastel coral / terracotta palette (accent `#d97757`):
+  - page `#1a0f0b`, panels `#24150f`, lines `#5a3326`
+  - muted text `#e8b59f`, text `#fbeee8`, controls `#2f1b14` / `#3f251b`
+  - board `#f2c4ae` (peach) / `#d97757` (coral)
+  - buttons, score badges, avatars, eval bar, history, preview, panel glow and text glow use the same family, all softer
+  - lava border light: `#d97757`, `#f5c2a8`, `#e08a6c`, `#c4603f`, `#f2b393`, with the glow in coral
+- Structure, animations and the green default are unchanged.
+
+## 2026-12-01 — Strands always rooted in the surface; smaller average ring
+
+Undo point: `versions/2026-12-01-pastel-coral-theme/`. Saved after: `versions/2026-12-01-rooted-rings/`.
+
+- `dist/aura/flares.js`:
+  - Landed parcels are now marked `landed` and pinned exactly onto the surface (r = 1).
+  - When the runs are built in `draw()`, a run that sits next to a landed parcel, before or after it, now ends on that parcel's landing spot. Strands therefore always connect to the surface where their last plasma came down, and no longer hang in mid-air after the oldest parcels are removed. Escaped parcels (eruptions) still leave a free end.
+  - The `ring` peak range went from [0.72, 0.745] to [0.70, 0.735], so the average ring is a little smaller.
+
+## 2026-12-01 — Sun theme colors picked by the user
+
+Undo point: `versions/2026-12-01-rooted-rings/`. Saved after: `versions/2026-12-01-custom-sun-colors/`.
+
+- `dist/style.css`: the `.solar` block (lines 29–55) now uses the user's picks:
+  - background `#190e0b`, panels `#24160f`, accent `#ff7e33`, text `#fcefe9`
+  - board `#f3d4b0` (light) / `#ffa024` (dark)
+  - matching shades worked out from those six: lines `#5c3420`, muted `#f2c09f`, controls `#301d13` / `#42281a`, hover and last-move squares, and the lava border and glow in `#ff7e33` / `#ffa024` / `#ffc78f` / `#e0601a`
+- The color picker was a temporary chat widget only; no files were added for it.
+
+## 2026-12-01 — Import no longer fails when the parser worker can't start
+
+Undo point: `versions/2026-12-01-custom-sun-colors/`. Saved after: `versions/2026-12-01-parser-fallback/`.
+
+- Problem: in the user's browser every import and full scan stopped with "Could not parse the game database". The failed import left the previous games loaded, so the explorer counts never changed after importing a smaller number.
+- `dist/app.js`:
+  - `parse()`: if the `parser.js` worker fails to start or crashes, the games are now parsed on the page instead (same rules as `parser.js`, using `parseGame` from `core.mjs`, with the same progress messages), and the browser's reason is logged to the console as "Parser worker failed…". The finishing step is shared by both paths as `finish()`.
+  - `parseGame` added to the `core.mjs` import.
+  - Cancel also stops an import being parsed on the page.
+- Tested: normal worker import (1 game), forced worker failure (200 games, and a full scan of 1,043), and Cancel during a scan.

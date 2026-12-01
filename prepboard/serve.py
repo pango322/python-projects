@@ -16,6 +16,9 @@ CAP = 2 * 1024 ** 3
 
 
 class Handler(SimpleHTTPRequestHandler):
+    def log_message(self, *args):  # no per-request lines in the terminal
+        pass
+
     def end_headers(self):
         self.send_header('Cache-Control', 'no-cache')  # browsers re-check files, so updates are never mixed with stale copies
         self.send_header('Cross-Origin-Opener-Policy', 'same-origin')  # these two make the page cross-origin isolated,

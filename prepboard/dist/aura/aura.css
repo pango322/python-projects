@@ -1,0 +1,6 @@
+/* Aura button: the star is drawn on #auraCanvas (see aura.js); the button itself is an invisible 84 px hit area. */
+header{position:relative}
+#aura{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:52;width:84px;height:84px;margin:0;padding:0;border:0;border-radius:50%;background:none;cursor:pointer}
+#aura.nogl{background:radial-gradient(circle,#ffd27a 55%,#f08a24 62%,transparent 70%)}
+#auraShade{position:fixed;inset:0;background:#000;opacity:0;pointer-events:none;z-index:50}
+#auraCanvas{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:440px;height:440px;pointer-events:none;z-index:51;mix-blend-mode:screen}
