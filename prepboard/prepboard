@@ -1,0 +1,23 @@
+#!/usr/bin/env bash
+# Start Prepboard: ./prepboard [port] [-d]
+#   port  defaults to 8780
+#   -d    run in the background (otherwise stays in this terminal; stop with Ctrl+C)
+cd "$(dirname "$(readlink -f "$0")")" || exit 1
+port=8780 detach=0
+for a in "$@"; do
+  case $a in
+    -d) detach=1 ;;
+    ''|*[!0-9]*) echo "usage: ./prepboard [port] [-d]" >&2; exit 1 ;;
+    *) port=$a ;;
+  esac
+done
+cmd=(python3 serve.py "$port")
+if [ "$detach" = 1 ]; then
+  nohup "${cmd[@]}" >/dev/null 2>&1 &
+  pid=$!
+  sleep 0.5
+  if ! kill -0 "$pid" 2>/dev/null; then echo "Could not start on port $port (already in use?)" >&2; exit 1; fi
+  echo "Prepboard running in the background at http://localhost:$port (PID $pid). Stop it with: kill $pid"
+else
+  exec "${cmd[@]}"
+fi

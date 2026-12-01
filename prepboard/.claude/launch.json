@@ -1,0 +1,6 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    { "name": "prepboard", "runtimeExecutable": "python3", "runtimeArgs": ["serve.py", "8796"], "port": 8796 }
+  ]
+}
